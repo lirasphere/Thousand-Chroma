@@ -102,6 +102,13 @@
     border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
     font-size: 14px; white-space: pre-line;
   }
+  .cushion-field-label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--sub); }
+  .cushion-password {
+    width: 100%; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text);
+    background: #fff; border: 1px solid var(--line); border-radius: 3px; outline: none;
+  }
+  .cushion-password:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(93, 143, 148, 0.16); }
+  .cushion-error { min-height: 1.6em; margin: 10px 0 0; font-size: 13px; color: #c0504d; text-align: center; }
   .cushion-enter {
     display: block; width: 100%; padding: 11px 0; font: inherit; font-size: 14px;
     letter-spacing: 0.3em; text-indent: 0.3em; color: #3d7b80; background: #f3fcfd;
@@ -210,7 +217,15 @@
   <div class="cushion-card">
     <h2 class="cushion-title" id="cushion-title"></h2>
     <div class="cushion-notice" id="cushion-notice"></div>
-    <button class="cushion-enter" id="cushion-enter" type="button"></button>
+
+    <form id="cushion-form" autocomplete="off" novalidate>
+      <label class="cushion-field-label" for="cushion-password" id="cushion-password-label"></label>
+      <input class="cushion-password" id="cushion-password" type="password"
+             inputmode="latin" autocapitalize="off" autocorrect="off" spellcheck="false"
+             autocomplete="off" aria-describedby="cushion-error">
+      <p class="cushion-error" id="cushion-error" role="alert" aria-live="polite"></p>
+      <button class="cushion-enter" id="cushion-enter" type="submit"></button>
+    </form>
   </div>
 </div>
 
@@ -320,7 +335,9 @@ const CUSHION = {
 ※ ご本人様・公式・関係者様の目に触れないよう、ご配慮をお願いします。
 ※ ちょっとアレな表現を含みます。苦手な方はご遠慮ください。
 ※ 以上をご理解・ご了承いただける方のみ、合言葉を入力してお進みください。合言葉はどこかから主にひっそり聞き出してね！`,
-  buttonLabel: "同意して進む"
+  passwordLabel: "扉を開ける鍵を入れてください",
+  buttonLabel: "ENTER",
+  errorMessage: "合言葉が違います。"
 };
 
 
@@ -750,11 +767,24 @@ const AUDIOS = [
   if (CUSHION.enabled && !passedGate) {
     $('#cushion-title').textContent = CUSHION.title;
     $('#cushion-notice').textContent = CUSHION.notice;
+    $('#cushion-password-label').textContent = CUSHION.passwordLabel;
     $('#cushion-enter').textContent = CUSHION.buttonLabel;
     document.documentElement.classList.add('lock');
-    $('#cushion-enter').addEventListener('click', function () {
-      hideCushion();
-      $('#tab-novel').focus();
+
+    // 正解の合言葉は、このファイル自身の名前（拡張子を除いた部分）です。
+    // ファイル名を変えれば、ここで求められる合言葉も自動で変わります。
+    var expectedWord = location.pathname.split('/').pop().replace(/\.html?$/i, '');
+
+    $('#cushion-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var entered = $('#cushion-password').value.trim();
+      if (entered === expectedWord) {
+        hideCushion();
+        $('#tab-novel').focus();
+      } else {
+        $('#cushion-error').textContent = CUSHION.errorMessage;
+        $('#cushion-password').select();
+      }
     });
   } else {
     hideCushion();
