@@ -158,13 +158,13 @@
     <ul>
       <li>作品の無断転載・転用・二次配布、AI学習への利用はご遠慮ください。</li>
       <li>ご本人様・公式・関係者様の目に触れないよう、ご配慮をお願いします。</li>
-      <li>〇〇な表現を含みます。苦手な方はご遠慮ください。</li>
-      <li>以上をご理解・ご了承いただける方のみ、合言葉を入力してお進みください。</li>
+      <li>ちょっとアレな表現を含みます。苦手な方はご遠慮ください。</li>
+      <li>以上をご理解・ご了承いただける方のみ、鍵を使ってお入りください。</li>
     </ul>
   </div>
 
   <form id="gate" autocomplete="off" novalidate>
-    <label class="field-label" for="password">合言葉</label>
+    <label class="field-label" for="password">扉を開ける鍵を入れてください</label>
     <input class="password" id="password" name="password" type="password"
            inputmode="latin" autocapitalize="off" autocorrect="off" spellcheck="false"
            autocomplete="off" aria-describedby="error">
@@ -232,7 +232,7 @@ form.addEventListener("submit", function (e) {
   // 半角英数字と - _ だけ許可（../ などの不正な入力を防ぎます）
   var valid = /^[A-Za-z0-9_-]{1,64}$/.test(word) && RESERVED.indexOf(word.toLowerCase()) === -1;
   if (!valid) {
-    setError("合言葉が違います。");
+    setError("鍵が噛み合わないようです。");
     input.select();
     return;
   }
@@ -246,7 +246,7 @@ form.addEventListener("submit", function (e) {
       markGatePassed();
       location.href = target;
     } else {
-      setError("合言葉が違います。");
+      setError("鍵が噛み合わないようです。");
       btn.disabled = false;
       input.select();
     }
@@ -260,7 +260,7 @@ form.addEventListener("submit", function (e) {
         markGatePassed();
         location.href = target;
       } else {
-        setError("合言葉が違います。");
+        setError("鍵が噛み合わないようです。");
         btn.disabled = false;
         input.select();
       }
