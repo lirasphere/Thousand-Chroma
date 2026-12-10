@@ -238,6 +238,7 @@
   <div class="tabs" role="tablist" aria-label="作品の種類">
     <button class="tab" role="tab" id="tab-novel" aria-controls="panel-novel" aria-selected="true">小説<span class="count" id="count-novel"></span></button>
     <button class="tab" role="tab" id="tab-audio" aria-controls="panel-audio" aria-selected="false">音声<span class="count" id="count-audio"></span></button>
+    <button class="tab" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">更新履歴<span class="count" id="count-log"></span></button>
   </div>
 
   <section id="panel-novel" role="tabpanel" aria-labelledby="tab-novel">
@@ -248,6 +249,10 @@
   <section id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" hidden>
     <div class="folders" id="audio-folders" hidden></div>
     <div id="audio-list"></div>
+  </section>
+
+  <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div id="log-list"></div>
   </section>
 
   <footer class="site-footer" id="site-footer"></footer>
@@ -459,6 +464,28 @@ const AUDIOS = [
   }
 
 ];
+
+
+/* ============================================================
+   4. 更新履歴
+   ------------------------------------------------------------
+   ▼ 追加のしかた
+     下の { ... }, のかたまりをコピーして、配列の先頭（新しい方）に貼り付けます。
+     （新しい更新ほど上に表示されます）
+   ▼ 各項目
+     date … 日付などの表示用の文字（自由）
+     text … 内容。改行できます
+   ============================================================ */
+const UPDATES = [
+
+  // ▼▼▼ 新しい更新履歴は、この行の下に貼り付けてください ▼▼▼
+
+  {
+    date: "2026-12-11",
+    text: "サイトを開設しました。"
+  }
+
+];
 </script>
 
 
@@ -484,6 +511,7 @@ const AUDIOS = [
   $('#site-footer').textContent = SITE.footer || '';
   $('#count-novel').textContent = '(' + NOVELS.length + ')';
   $('#count-audio').textContent = '(' + AUDIOS.length + ')';
+  $('#count-log').textContent = '(' + UPDATES.length + ')';
 
   /* ---------- 小説テキスト → HTML ---------- */
   function formatNovel(raw) {
@@ -588,6 +616,17 @@ const AUDIOS = [
     }).join('');
   }
 
+  function renderLog() {
+    var box = $('#log-list');
+    if (!UPDATES.length) { box.innerHTML = '<p class="empty">まだ更新履歴はありません。</p>'; return; }
+    box.innerHTML = UPDATES.map(function (u) {
+      return '<div class="work">' +
+        '<div class="work-meta">' + esc(u.date) + '</div>' +
+        '<div class="work-caption">' + esc(u.text) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
   $('#novel-folders').addEventListener('click', function (e) {
     var b = e.target.closest('.folder-btn');
     if (!b) return;
@@ -603,7 +642,7 @@ const AUDIOS = [
 
   /* ---------- タブ ---------- */
   function showTab(name) {
-    ['novel', 'audio'].forEach(function (n) {
+    ['novel', 'audio', 'log'].forEach(function (n) {
       var on = (n === name);
       $('#tab-' + n).setAttribute('aria-selected', String(on));
       $('#panel-' + n).hidden = !on;
@@ -611,6 +650,7 @@ const AUDIOS = [
   }
   $('#tab-novel').addEventListener('click', function () { showTab('novel'); });
   $('#tab-audio').addEventListener('click', function () { showTab('audio'); });
+  $('#tab-log').addEventListener('click', function () { showTab('log'); });
 
   /* ---------- ビューアの設定（文字サイズ・背景色・縦横） ---------- */
   var reader   = $('#reader');
@@ -794,7 +834,9 @@ const AUDIOS = [
   applySettings();
   renderNovels();
   renderAudios();
+  renderLog();
   if (location.hash === '#audio') showTab('audio');
+  else if (location.hash === '#log') showTab('log');
   route();
 })();
 </script>
