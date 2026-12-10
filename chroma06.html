@@ -11,11 +11,11 @@
 
 <style>
   :root {
-    --bg: #C0F3F6;        /* ページ背景 */
+    --bg: #C0F3F6;        /* ページ背景（index.htmlと同じパステルグリーン） */
     --card: #ffffff;      /* 作品カードの背景 */
     --text: #333336;
-    --sub: #8a8a90;
-    --line: #e6e6e9;
+    --sub: #7a8f90;
+    --line: #a9dfe2;
     --accent: #5d8f94;    /* タブの下線など、控えめな強調色 */
   }
 
@@ -69,6 +69,16 @@
   .tag { padding: 2px 9px; font-size: 11px; color: #667a7c; background: #eff3f3; border-radius: 999px; }
 
   .empty { margin: 40px 0; text-align: center; font-size: 13px; color: var(--sub); }
+
+  /* ---------- ジャンル（フォルダ風）の絞り込み ---------- */
+  .folders { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .folder-btn {
+    padding: 6px 15px; font: inherit; font-size: 12.5px; color: var(--sub);
+    background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  }
+  .folder-btn:hover { color: var(--text); }
+  .folder-btn[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .folder-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- 音声（SoundCloud埋め込み枠） ---------- */
   .embed { margin-top: 14px; }
@@ -176,10 +186,12 @@
   </div>
 
   <section id="panel-novel" role="tabpanel" aria-labelledby="tab-novel">
+    <div class="folders" id="novel-folders" hidden></div>
     <div id="novel-list"></div>
   </section>
 
   <section id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" hidden>
+    <div class="folders" id="audio-folders" hidden></div>
     <div id="audio-list"></div>
   </section>
 
@@ -259,6 +271,9 @@ const SITE = {
    ▼ 各項目
      id      … 作品ごとに重複しない半角英数字とハイフン（例: "novel-003"）。URLの一部になります
      title   … タイトル
+     genre   … ジャンル名（不要なら ""）。一覧画面の上に「フォルダ」のようなボタンが
+               自動で出てきて、ここに書いた名前でまとめて絞り込めるようになります
+               （例: "本編" "SS・短編" "〇〇×△△"）。1作品につき1つだけ書けます
      series  … 作品名・ジャンルなど（不要なら ""）
      date    … 公開日などの表示用の文字（自由。不要なら ""）
      caption … 一覧とビューア冒頭に出る説明文・注意書き（改行できます。不要なら ""）
@@ -284,6 +299,7 @@ const NOVELS = [
   {
     id: "novel-002",
     title: "サンプル：短い作品",
+    genre: "SS・短編",
     series: "【作品名】",
     date: "2026-12-11",
     caption: "",
@@ -299,6 +315,7 @@ const NOVELS = [
   {
     id: "novel-001",
     title: "サンプル：ルビと見出しの書き方",
+    genre: "本編",
     series: "【作品名】",
     date: "2026-12-11",
     caption: "ルビや見出しの表示を確かめるためのサンプルです。\n書き方はこのファイルの上部のコメントを見てください。",
@@ -344,7 +361,7 @@ const NOVELS = [
        （<iframe ...></iframe> と、その下の <div ...>...</div> を含めて貼っても大丈夫です）
      幅は自動で画面にぴったり合います。高さは貼り付けたコードの height が使われます
      （SoundCloudの埋め込み設定で「ビジュアル」を選ぶと大きく、オフにすると細いプレーヤーになります）
-   ▼ その他の項目は小説と同じです（title / series / date / caption / tags）
+   ▼ その他の項目は小説と同じです（title / genre / series / date / caption / tags）
    ============================================================ */
 const AUDIOS = [
 
@@ -352,6 +369,7 @@ const AUDIOS = [
 
   {
     title: "サンプル：音声作品",
+    genre: "朗読",
     series: "【作品名】",
     date: "2026-12-11",
     caption: "ここに説明文や注意書きを書きます。",
@@ -429,11 +447,38 @@ const AUDIOS = [
     return '<div class="tags">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>';
   }
 
+  /* ---------- ジャンル（フォルダ風）絞り込み ---------- */
+  var genreFilter = { novel: null, audio: null }; // null = 「すべて」
+
+  function uniqueGenres(list) {
+    var names = [], seen = {};
+    list.forEach(function (w) {
+      if (w.genre && !seen[w.genre]) { seen[w.genre] = true; names.push(w.genre); }
+    });
+    return names;
+  }
+
+  function renderFolders(kind, list) {
+    var box = $('#' + kind + '-folders');
+    var genres = uniqueGenres(list);
+    if (!genres.length) { box.hidden = true; box.innerHTML = ''; return; } // ジャンル未設定の作品しかなければ出さない
+    box.hidden = false;
+    var current = genreFilter[kind];
+    box.innerHTML =
+      '<button type="button" class="folder-btn" data-genre="" aria-pressed="' + (current === null) + '">すべて</button>' +
+      genres.map(function (g) {
+        return '<button type="button" class="folder-btn" data-genre="' + esc(g) + '" aria-pressed="' + (current === g) + '">' + esc(g) + '</button>';
+      }).join('');
+  }
+
   /* ---------- 一覧の描画 ---------- */
   function renderNovels() {
+    renderFolders('novel', NOVELS);
+    var list = genreFilter.novel ? NOVELS.filter(function (w) { return w.genre === genreFilter.novel; }) : NOVELS;
     var box = $('#novel-list');
     if (!NOVELS.length) { box.innerHTML = '<p class="empty">まだ小説はありません。</p>'; return; }
-    box.innerHTML = NOVELS.map(function (w) {
+    if (!list.length) { box.innerHTML = '<p class="empty">このジャンルの小説はまだありません。</p>'; return; }
+    box.innerHTML = list.map(function (w) {
       return '<a class="work" href="#read=' + esc(w.id) + '" data-id="' + esc(w.id) + '">' +
         '<h3 class="work-title">' + esc(w.title) + '</h3>' +
         '<div class="work-meta">' + esc(metaText(w)) + '</div>' +
@@ -444,9 +489,12 @@ const AUDIOS = [
   }
 
   function renderAudios() {
+    renderFolders('audio', AUDIOS);
+    var list = genreFilter.audio ? AUDIOS.filter(function (w) { return w.genre === genreFilter.audio; }) : AUDIOS;
     var box = $('#audio-list');
     if (!AUDIOS.length) { box.innerHTML = '<p class="empty">まだ音声はありません。</p>'; return; }
-    box.innerHTML = AUDIOS.map(function (w) {
+    if (!list.length) { box.innerHTML = '<p class="empty">このジャンルの音声はまだありません。</p>'; return; }
+    box.innerHTML = list.map(function (w) {
       var meta = [w.series, w.date].filter(Boolean).map(esc).join(' ・ ');
       var embed = (w.embed && w.embed.trim())
         ? '<div class="embed">' + w.embed.replace(/<iframe/gi, '<iframe loading="lazy"') + '</div>'
@@ -460,6 +508,19 @@ const AUDIOS = [
         '</article>';
     }).join('');
   }
+
+  $('#novel-folders').addEventListener('click', function (e) {
+    var b = e.target.closest('.folder-btn');
+    if (!b) return;
+    genreFilter.novel = b.dataset.genre || null;
+    renderNovels();
+  });
+  $('#audio-folders').addEventListener('click', function (e) {
+    var b = e.target.closest('.folder-btn');
+    if (!b) return;
+    genreFilter.audio = b.dataset.genre || null;
+    renderAudios();
+  });
 
   /* ---------- タブ ---------- */
   function showTab(name) {
