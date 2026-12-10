@@ -742,7 +742,12 @@ const AUDIOS = [
     document.documentElement.classList.remove('lock');
   }
 
-  if (CUSHION.enabled) {
+  // index.html（合言葉ページ）を正規に通ってきた場合は、この目印が付いています。
+  // その場合はクッションを二重に出さず、ここで省略します。
+  var passedGate = false;
+  try { passedGate = sessionStorage.getItem('tc-gate-passed') === '1'; } catch (e) { /* 使えない環境では素通りせず通常通り表示します */ }
+
+  if (CUSHION.enabled && !passedGate) {
     $('#cushion-title').textContent = CUSHION.title;
     $('#cushion-notice').textContent = CUSHION.notice;
     $('#cushion-enter').textContent = CUSHION.buttonLabel;

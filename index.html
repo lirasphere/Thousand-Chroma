@@ -156,15 +156,15 @@
   <div class="notice">
     <p>当サイトは【作品名】の二次創作（小説・音声）を扱う、個人運営の非公式ファンサイトです。原作者様・出版社様・関係各所とは一切関係ありません。</p>
     <ul>
-      <li>作品の無断転載・転用・二次配布はご遠慮ください。</li>
+      <li>作品の無断転載・転用・二次配布、AI学習への利用はご遠慮ください。</li>
       <li>ご本人様・公式・関係者様の目に触れないよう、ご配慮をお願いします。</li>
-      <li>ちょっとアレな表現を含みます。苦手な方はご遠慮ください。</li>
-      <li>以上をご理解・ご了承いただける方のみ、合言葉を入力してお進みください。合言葉はどこかから主にひっそり聞き出してね！</li>
+      <li>〇〇な表現を含みます。苦手な方はご遠慮ください。</li>
+      <li>以上をご理解・ご了承いただける方のみ、合言葉を入力してお進みください。</li>
     </ul>
   </div>
 
   <form id="gate" autocomplete="off" novalidate>
-    <label class="field-label" for="password">扉を開ける鍵を入力してください</label>
+    <label class="field-label" for="password">合言葉</label>
     <input class="password" id="password" name="password" type="password"
            inputmode="latin" autocapitalize="off" autocorrect="off" spellcheck="false"
            autocomplete="off" aria-describedby="error">
@@ -216,6 +216,13 @@ show.addEventListener("change", function () {
 
 function setError(msg) { err.textContent = msg; }
 
+// この合言葉ページを正規に通ってきたことを、同じタブの中だけで覚えておく目印です。
+// 移動先のページ（secret.html など）は、これが付いていればクッション（注意書き）画面を省略します。
+// ※鍵ではありません。あくまで「正規のルートを通ってきたか」の目印です。
+function markGatePassed() {
+  try { sessionStorage.setItem("tc-gate-passed", "1"); } catch (e) { /* 使えない環境でも無視してOK */ }
+}
+
 form.addEventListener("submit", function (e) {
   e.preventDefault();
   setError("");
@@ -236,6 +243,7 @@ form.addEventListener("submit", function (e) {
   // ローカル（file://）で開いているときはリストで判定
   if (location.protocol === "file:") {
     if (LOCAL_PREVIEW_WORDS.indexOf(word) !== -1) {
+      markGatePassed();
       location.href = target;
     } else {
       setError("合言葉が違います。");
@@ -249,6 +257,7 @@ form.addEventListener("submit", function (e) {
   fetch(target, { method: "HEAD", cache: "no-store" })
     .then(function (res) {
       if (res.ok) {
+        markGatePassed();
         location.href = target;
       } else {
         setError("合言葉が違います。");
