@@ -80,6 +80,37 @@
   .folder-btn[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
   .folder-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+  /* ==========================================================
+     クッション（注意書き）画面
+     直接このURLを開いた人にも、中身を見る前に一度挟む画面です
+     ========================================================== */
+  .cushion {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 16px; background: var(--bg);
+  }
+  .cushion-card {
+    width: 100%; max-width: 520px; padding: 38px 34px 32px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 4px;
+  }
+  .cushion-title {
+    margin: 0; text-align: center; font-size: 19px; font-weight: 400;
+    letter-spacing: 0.3em; text-indent: 0.3em;
+  }
+  .cushion-notice {
+    margin: 22px 0 26px; padding: 18px 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-size: 14px; white-space: pre-line;
+  }
+  .cushion-enter {
+    display: block; width: 100%; padding: 11px 0; font: inherit; font-size: 14px;
+    letter-spacing: 0.3em; text-indent: 0.3em; color: #3d7b80; background: #f3fcfd;
+    border: 1px solid var(--accent); border-radius: 3px; cursor: pointer;
+  }
+  .cushion-enter:hover { background: #e4f8fa; }
+  .cushion-enter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 480px) { .cushion-card { padding: 28px 20px 24px; } }
+
   /* ---------- 音声（SoundCloud埋め込み枠） ---------- */
   .embed { margin-top: 14px; }
   /* 貼り付けたiframeを、幅いっぱい・はみ出しなしに強制します（高さは貼り付けたコードのまま） */
@@ -174,7 +205,16 @@
 
 <body>
 
-<div class="wrap">
+<!-- ===== クッション（注意書き）画面。直接このページを開いた人にも表示されます ===== -->
+<div class="cushion" id="cushion">
+  <div class="cushion-card">
+    <h2 class="cushion-title" id="cushion-title"></h2>
+    <div class="cushion-notice" id="cushion-notice"></div>
+    <button class="cushion-enter" id="cushion-enter" type="button"></button>
+  </div>
+</div>
+
+<div class="wrap" id="wrap" aria-hidden="true">
   <header class="site-header">
     <h1 class="site-title" id="site-title"></h1>
     <p class="site-sub" id="site-sub"></p>
@@ -259,6 +299,28 @@ const SITE = {
   title:    "Thousand Chroma.",                 // ページ上部の大きなタイトル（ブラウザのタブ名にも使われます）
   subtitle: "二次創作 小説・音声置き場",          // タイトル下の小さな説明（不要なら "" にする）
   footer:   "無断転載・転用・AI学習への利用はご遠慮ください。"  // ページ最下部の文言
+};
+
+/* ------------------------------------------------------------
+   クッション（注意書き）画面の設定
+   ------------------------------------------------------------
+   このページ（chroma06.html）を誰かが直接開いたときにも、
+   中身を見る前に一度この注意書きを挟みます。
+   ・enabled を false にすると、このクッションだけ無効にできます
+   ・notice の文章は、index.html の注意書きと同じ内容にしておくのがおすすめです
+     （改行はそのまま反映されます）
+   ------------------------------------------------------------ */
+const CUSHION = {
+  enabled: true,
+  title: "WARNING",
+  notice:
+`当サイトは【作品名】の二次創作（小説・音声）を扱う、個人運営の非公式ファンサイトです。原作者様・出版社様・関係各所とは一切関係ありません。
+
+※ 作品の無断転載・転用・二次配布はご遠慮ください。
+※ ご本人様・公式・関係者様の目に触れないよう、ご配慮をお願いします。
+※ ちょっとアレな表現を含みます。苦手な方はご遠慮ください。
+※ 以上をご理解・ご了承いただける方のみ、合言葉を入力してお進みください。合言葉はどこかから主にひっそり聞き出してね！`,
+  buttonLabel: "同意して進む"
 };
 
 
@@ -669,6 +731,29 @@ const AUDIOS = [
   });
   window.addEventListener('popstate', route);
   window.addEventListener('hashchange', route);
+
+  /* ---------- クッション（注意書き）画面 ---------- */
+  var cushion = $('#cushion');
+  var wrapEl = $('#wrap');
+
+  function hideCushion() {
+    cushion.hidden = true;
+    wrapEl.removeAttribute('aria-hidden');
+    document.documentElement.classList.remove('lock');
+  }
+
+  if (CUSHION.enabled) {
+    $('#cushion-title').textContent = CUSHION.title;
+    $('#cushion-notice').textContent = CUSHION.notice;
+    $('#cushion-enter').textContent = CUSHION.buttonLabel;
+    document.documentElement.classList.add('lock');
+    $('#cushion-enter').addEventListener('click', function () {
+      hideCushion();
+      $('#tab-novel').focus();
+    });
+  } else {
+    hideCushion();
+  }
 
   /* ---------- 起動 ---------- */
   applySettings();
