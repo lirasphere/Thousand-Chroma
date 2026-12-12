@@ -559,7 +559,7 @@ const UPDATES = [
 
     return s.split('\n').map(function (line) {
       if (line.trim() === '') return '<p class="blank"><br></p>';
-      var ch = line.match(/^\s*\[chapter:\s*(.+?)\s*\]\s*$/);
+      var ch = line.match(/^\s*\[chapter:\s*(.+?)\s*\]\s*$/) || line.match(/^[ \t　]*#+[ \t　]*(\S.*?)\s*$/);
       if (ch) return '<h3 class="chapter">' + ch[1] + '</h3>';
       return '<p>' + line + '</p>';
     }).join('');
@@ -571,6 +571,9 @@ const UPDATES = [
       .replace(/[|｜]/g, '')
       .replace(/《.*?》/g, '')
       .replace(/\[chapter:.*?\]/g, '')
+      .replace(/\[newpage\]/g, '')
+      .replace(/^[ \t　]*_{3,}[ \t　]*$/gm, '')
+      .replace(/^[ \t　]*#+[ \t　]*/gm, '')
       .replace(/\s/g, '').length;
   }
 
@@ -738,6 +741,68 @@ const UPDATES = [
     e.preventDefault();
   }, { passive: false });
 
+  /* ---------- 改ページ ----------
+     本文の中に [newpage] と1行だけ書くと、そこでページが分かれます。
+     ページが2つ以上あるときだけ、ビューアの下に「前のページ・次のページ」が出ます。 */
+  (function addPagerStyle() {
+    var st = document.createElement('style');
+    st.textContent =
+      '.reader-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;' +
+        'background:var(--r-bar);border-top:1px solid var(--r-line);}' +
+      '.reader[data-mode="vertical"] .reader-pager{flex-direction:row-reverse;}' + // 縦書きは左へ読み進めるので「次」を左に
+      '.pager-btn{min-height:38px;padding:0 16px;font:inherit;font-size:13px;color:var(--r-fg);background:var(--r-btn);' +
+        'border:1px solid var(--r-line);border-radius:4px;cursor:pointer;}' +
+      '.pager-btn:disabled{opacity:.35;cursor:default;}' +
+      '.pager-btn:focus-visible{outline:2px solid #7aa9ae;outline-offset:2px;}' +
+      '.pager-pos{font-size:12px;color:var(--r-sub);}';
+    document.head.appendChild(st);
+  })();
+
+  var pager = document.createElement('nav');
+  pager.className = 'reader-pager';
+  pager.setAttribute('aria-label', 'ページ移動');
+  pager.hidden = true;
+  pager.innerHTML =
+    '<button type="button" class="pager-btn" data-dir="-1">前のページ</button>' +
+    '<span class="pager-pos" aria-live="polite"></span>' +
+    '<button type="button" class="pager-btn" data-dir="1">次のページ</button>';
+  reader.appendChild(pager);
+  var pagerPrev = pager.querySelector('[data-dir="-1"]');
+  var pagerNext = pager.querySelector('[data-dir="1"]');
+  var pagerPos  = pager.querySelector('.pager-pos');
+
+  var pages = [];
+  var pageIndex = 0;
+
+  function splitPages(text) {
+    var list = String(text).replace(/\r\n?/g, '\n')
+      .split(/^[ \t　]*(?:\[newpage\]|_{3,})[ \t　]*$/m)
+      .filter(function (p) { return p.trim() !== ''; });
+    return list.length ? list : [''];
+  }
+
+  function showPage(i) {
+    pageIndex = Math.max(0, Math.min(i, pages.length - 1));
+    bodyEl.innerHTML = formatNovel(pages[pageIndex]);
+    var first = pageIndex === 0, last = pageIndex === pages.length - 1;
+    // タイトル・説明は1ページ目だけに表示（上のバーには常にタイトルが出ています）
+    $('#reader-title').hidden = !first;
+    $('#reader-meta').hidden = !first;
+    $('#reader-caption').hidden = !first;
+    pager.hidden = pages.length < 2;
+    pagerPos.textContent = (pageIndex + 1) + ' / ' + pages.length;
+    pagerPrev.disabled = first;
+    pagerNext.disabled = last;
+    resetScroll();
+  }
+
+  pager.addEventListener('click', function (e) {
+    var b = e.target.closest('.pager-btn');
+    if (!b || b.disabled) return;
+    showPage(pageIndex + parseInt(b.dataset.dir, 10));
+    scrollEl.focus({ preventScroll: true });
+  });
+
   /* ---------- ビューアの開閉 ---------- */
   var currentId = null;
   var lastTrigger = null;
@@ -764,6 +829,11 @@ const UPDATES = [
     $('#reader-bar-title').textContent = w.title;
     $('#reader-meta').textContent = metaText(w);
     $('#reader-caption').textContent = w.caption || '';
+    $('#reader-title').hidden = false;
+    $('#reader-meta').hidden = false;
+    $('#reader-caption').hidden = false;
+    pager.hidden = true;
+    pages = [];
     bodyEl.innerHTML = '<p class="loading">読み込み中…</p>';
     reader.hidden = false;
     document.documentElement.classList.add('lock');
@@ -782,10 +852,13 @@ const UPDATES = [
     }
     load.then(function (text) {
       if (currentId !== id) return;
-      bodyEl.innerHTML = (text !== null)
-        ? formatNovel(text)
-        : '<p class="loading">本文を読み込めませんでした。</p>';
-      resetScroll();
+      if (text !== null) {
+        pages = splitPages(text);
+        showPage(0);
+      } else {
+        bodyEl.innerHTML = '<p class="loading">本文を読み込めませんでした。</p>';
+        resetScroll();
+      }
     });
   }
 
