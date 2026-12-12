@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- 検索避け：すべてのHTMLファイルの<head>内に、必ずこの1行を入れてください -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+
+<title>WARNING</title>
+
+<style>
+  :root {
+    --bg: #C0F3F6;        /* ページ背景（index.htmlと同じパステルグリーン） */
+    --card: #ffffff;      /* 作品カードの背景 */
+    --text: #333336;
+    --sub: #7a8f90;
+    --line: #a9dfe2;
+    --accent: #5d8f94;    /* タブの下線など、控えめな強調色 */
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  html.lock, html.lock body { overflow: hidden; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    line-height: 1.7;
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 56px; }
+
+  /* ---------- ヘッダー ---------- */
+  .site-header { padding: 52px 0 26px; text-align: center; }
+  .site-title { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: 0.22em; text-indent: 0.22em; }
+  .site-sub { margin: 6px 0 0; font-size: 12px; color: var(--sub); letter-spacing: 0.1em; }
+
+  /* ---------- タブ ---------- */
+  .tabs { display: flex; justify-content: center; gap: 4px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .tab {
+    appearance: none; background: none; border: 0; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; padding: 10px 22px; font: inherit; font-size: 14px;
+    letter-spacing: 0.12em; color: var(--sub); cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .tab .count { margin-left: 4px; font-size: 11px; }
+
+  /* ---------- 作品カード ---------- */
+  .work {
+    display: block; margin: 0 0 10px; padding: 16px 18px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+    color: inherit; text-decoration: none;
+  }
+  a.work { transition: border-color 0.15s; }
+  a.work:hover, a.work:focus-visible { border-color: #b4cfd2; }
+  a.work:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .work-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; }
+  .work-meta { margin-top: 2px; font-size: 12px; color: var(--sub); }
+  .work-caption { margin-top: 8px; font-size: 13.5px; color: #55555a; white-space: pre-line; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag { padding: 2px 9px; font-size: 11px; color: #667a7c; background: #eff3f3; border-radius: 999px; }
+
+  .empty { margin: 40px 0; text-align: center; font-size: 13px; color: var(--sub); }
+
+  /* ---------- ジャンル（フォルダ風）の絞り込み ---------- */
+  .folders { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .folder-btn {
+    padding: 6px 15px; font: inherit; font-size: 12.5px; color: var(--sub);
+    background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  }
+  .folder-btn:hover { color: var(--text); }
+  .folder-btn[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .folder-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ==========================================================
+     クッション（注意書き）画面
+     直接このURLを開いた人にも、中身を見る前に一度挟む画面です
+     ========================================================== */
+  .cushion {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 16px; background: var(--bg);
+  }
+  .cushion-card {
+    width: 100%; max-width: 520px; padding: 38px 34px 32px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 4px;
+  }
+  .cushion-title {
+    margin: 0; text-align: center; font-size: 19px; font-weight: 400;
+    letter-spacing: 0.3em; text-indent: 0.3em;
+  }
+  .cushion-notice {
+    margin: 22px 0 26px; padding: 18px 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-size: 14px; white-space: pre-line;
+  }
+  .cushion-field-label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--sub); }
+  .cushion-password {
+    width: 100%; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text);
+    background: #fff; border: 1px solid var(--line); border-radius: 3px; outline: none;
+  }
+  .cushion-password:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(93, 143, 148, 0.16); }
+  .cushion-error.status { color: var(--sub); }
+  .cushion-error { min-height: 1.6em; margin: 10px 0 0; font-size: 13px; color: #c0504d; text-align: center; }
+  .cushion-enter {
+    display: block; width: 100%; padding: 11px 0; font: inherit; font-size: 14px;
+    letter-spacing: 0.3em; text-indent: 0.3em; color: #3d7b80; background: #f3fcfd;
+    border: 1px solid var(--accent); border-radius: 3px; cursor: pointer;
+  }
+  .cushion-enter:hover { background: #e4f8fa; }
+  .cushion-enter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 480px) { .cushion-card { padding: 28px 20px 24px; } }
+
+  /* ---------- 音声（SoundCloud埋め込み枠） ---------- */
+  .embed { margin-top: 14px; }
+  /* 貼り付けたiframeを、幅いっぱい・はみ出しなしに強制します（高さは貼り付けたコードのまま） */
+  .embed iframe { display: block; width: 100% !important; max-width: 100%; border: 0; border-radius: 4px; }
+  .embed-empty {
+    margin-top: 14px; padding: 22px 12px; text-align: center; font-size: 12px; color: var(--sub);
+    border: 1px dashed var(--line); border-radius: 4px;
+  }
+
+  .site-footer { padding: 36px 0 0; text-align: center; font-size: 11px; color: var(--sub); letter-spacing: 0.05em; }
+
+  /* ==========================================================
+     小説ビューア
+     ========================================================== */
+  .reader {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    background: var(--r-bg); color: var(--r-fg);
+  }
+  /* 背景色テーマ */
+  .reader[data-theme="white"] { --r-bg:#ffffff; --r-fg:#222222; --r-sub:#80808a; --r-line:#e6e6e9; --r-bar:#fafafa; --r-btn:#ffffff; --r-on:#333336; --r-on-fg:#ffffff; }
+  .reader[data-theme="cream"] { --r-bg:#f5eedc; --r-fg:#3b3226; --r-sub:#8c7d68; --r-line:#e2d6bd; --r-bar:#efe6cf; --r-btn:#f8f2e3; --r-on:#5b4a30; --r-on-fg:#f5eedc; }
+  .reader[data-theme="dark"]  { --r-bg:#17181a; --r-fg:#d4d4d6; --r-sub:#8b8b90; --r-line:#2e3033; --r-bar:#1f2022; --r-btn:#232427; --r-on:#d4d4d6; --r-on-fg:#17181a; color-scheme: dark; }
+  /* 文字サイズ */
+  .reader[data-size="s"] { --fs: 15px; }
+  .reader[data-size="m"] { --fs: 17px; }
+  .reader[data-size="l"] { --fs: 20px; }
+
+  .reader-bar {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--r-bar); border-bottom: 1px solid var(--r-line);
+  }
+  .bar-btn {
+    flex: none; min-height: 36px; padding: 0 12px; font: inherit; font-size: 13px;
+    color: var(--r-fg); background: var(--r-btn); border: 1px solid var(--r-line); border-radius: 4px; cursor: pointer;
+  }
+  .bar-btn[aria-expanded="true"] { background: var(--r-on); color: var(--r-on-fg); border-color: var(--r-on); }
+  .bar-btn:focus-visible, .seg button:focus-visible { outline: 2px solid #7aa9ae; outline-offset: 2px; }
+  .reader-bar-title {
+    flex: 1; min-width: 0; font-size: 13px; color: var(--r-sub);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  }
+
+  .reader-settings {
+    display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 10px 14px;
+    background: var(--r-bar); border-bottom: 1px solid var(--r-line);
+  }
+  .setting-group { display: flex; align-items: center; gap: 8px; }
+  .setting-label { font-size: 12px; color: var(--r-sub); }
+  .seg { display: inline-flex; }
+  .seg button {
+    min-height: 34px; padding: 0 14px; margin-left: -1px; font: inherit; font-size: 13px;
+    color: var(--r-fg); background: var(--r-btn); border: 1px solid var(--r-line); border-radius: 0; cursor: pointer;
+  }
+  .seg button:first-child { margin-left: 0; border-radius: 4px 0 0 4px; }
+  .seg button:last-child { border-radius: 0 4px 4px 0; }
+  .seg button[aria-pressed="true"] { background: var(--r-on); color: var(--r-on-fg); border-color: var(--r-on); position: relative; z-index: 1; }
+
+  .reader-scroll { flex: 1 1 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; outline: none; }
+
+  /* 本文まわり（論理プロパティを使い、横書き・縦書きの両方に対応） */
+  .reader-article {
+    margin-inline: auto; max-inline-size: 40em; padding: 32px 20px 90px;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "BIZ UDPMincho", serif;
+    font-size: var(--fs); line-height: 2;
+  }
+  .reader-title { margin: 0 0 0.3em; font-size: 1.3em; font-weight: 600; line-height: 1.5; }
+  .reader-meta { margin: 0; font-size: 0.75em; color: var(--r-sub); }
+  .reader-caption {
+    margin: 1.2em 0 2.2em; padding-block-end: 1.2em; border-block-end: 1px solid var(--r-line);
+    font-size: 0.85em; line-height: 1.9; color: var(--r-sub); white-space: pre-line;
+  }
+  .reader-caption:empty { display: none; }
+  .reader-body { text-combine-upright: digits 2; }
+  .reader-body p { margin: 0; white-space: pre-wrap; line-break: strict; overflow-wrap: anywhere; }
+  .reader-body .chapter { margin-block: 2em 1em; font-size: 1.1em; font-weight: 600; line-height: 1.6; }
+  .reader-body .loading { color: var(--r-sub); }
+  .reader-body rt { font-size: 0.5em; }
+
+  /* 縦書きモード */
+  .reader[data-mode="vertical"] .reader-scroll { writing-mode: vertical-rl; overflow-x: auto; overflow-y: hidden; }
+  .reader[data-mode="vertical"] .reader-article { padding: 32px 36px; line-height: 1.9; max-inline-size: 44em; }
+
+  @media (max-width: 480px) {
+    .site-header { padding-top: 40px; }
+    .work { padding: 14px 14px; }
+    .reader-article { padding: 24px 16px 80px; }
+    .reader[data-mode="vertical"] .reader-article { padding: 24px 22px; }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- ===== 鍵の入力画面。入口を通らずにこのページを開いた人にも表示されます。文言は site-config.js で変えられます ===== -->
+<div class="cushion" id="cushion">
+  <div class="cushion-card">
+    <h2 class="cushion-title" id="cushion-title"></h2>
+    <div class="cushion-notice" id="cushion-notice"></div>
+
+    <form id="cushion-form" autocomplete="off" novalidate>
+      <label class="cushion-field-label" for="cushion-password" id="cushion-password-label"></label>
+      <input class="cushion-password" id="cushion-password" type="password"
+             autocapitalize="off" autocorrect="off" spellcheck="false"
+             autocomplete="off" aria-describedby="cushion-error">
+      <p class="cushion-error" id="cushion-error" role="alert" aria-live="polite"></p>
+      <button class="cushion-enter" id="cushion-enter" type="submit"></button>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="wrap" aria-hidden="true">
+  <header class="site-header">
+    <h1 class="site-title" id="site-title"></h1>
+    <p class="site-sub" id="site-sub"></p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="作品の種類">
+    <button class="tab" role="tab" id="tab-novel" aria-controls="panel-novel" aria-selected="true">小説<span class="count" id="count-novel"></span></button>
+    <button class="tab" role="tab" id="tab-audio" aria-controls="panel-audio" aria-selected="false">音声<span class="count" id="count-audio"></span></button>
+    <button class="tab" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false">更新履歴<span class="count" id="count-log"></span></button>
+  </div>
+
+  <section id="panel-novel" role="tabpanel" aria-labelledby="tab-novel">
+    <div class="folders" id="novel-folders" hidden></div>
+    <div id="novel-list"></div>
+  </section>
+
+  <section id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" hidden>
+    <div class="folders" id="audio-folders" hidden></div>
+    <div id="audio-list"></div>
+  </section>
+
+  <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div id="log-list"></div>
+  </section>
+
+  <footer class="site-footer" id="site-footer"></footer>
+</div>
+
+<noscript>
+  <p style="text-align:center;font-size:13px;">作品の表示にはJavaScriptを有効にしてください。</p>
+</noscript>
+
+<!-- ===== 小説ビューア（作品をクリックすると開きます） ===== -->
+<div class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="reader-title"
+     data-theme="white" data-size="m" data-mode="horizontal" hidden>
+  <div class="reader-bar">
+    <button class="bar-btn" id="reader-close" type="button">← 戻る</button>
+    <div class="reader-bar-title" id="reader-bar-title"></div>
+    <button class="bar-btn" id="reader-settings-toggle" type="button" aria-expanded="false" aria-controls="reader-settings">表示設定</button>
+  </div>
+
+  <div class="reader-settings" id="reader-settings" hidden>
+    <div class="setting-group">
+      <span class="setting-label">文字サイズ</span>
+      <div class="seg" data-setting="size">
+        <button type="button" data-value="s" aria-pressed="false">小</button>
+        <button type="button" data-value="m" aria-pressed="true">中</button>
+        <button type="button" data-value="l" aria-pressed="false">大</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <span class="setting-label">背景色</span>
+      <div class="seg" data-setting="theme">
+        <button type="button" data-value="white" aria-pressed="true">白</button>
+        <button type="button" data-value="cream" aria-pressed="false">生成り</button>
+        <button type="button" data-value="dark" aria-pressed="false">ダーク</button>
+      </div>
+    </div>
+    <div class="setting-group">
+      <span class="setting-label">書字方向</span>
+      <div class="seg" data-setting="mode">
+        <button type="button" data-value="horizontal" aria-pressed="true">横書き</button>
+        <button type="button" data-value="vertical" aria-pressed="false">縦書き</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="reader-scroll" id="reader-scroll" tabindex="0">
+    <article class="reader-article">
+      <h2 class="reader-title" id="reader-title"></h2>
+      <p class="reader-meta" id="reader-meta"></p>
+      <div class="reader-caption" id="reader-caption"></div>
+      <div class="reader-body" id="reader-body"></div>
+    </article>
+  </div>
+</div>
+
+
+<!-- 文言の設定と、暗号化のしくみ -->
+<script src="site-config.js"></script>
+<script src="crypto.js"></script>
+
+
+<!-- ################################################################
+     ↓ ここから下は動作のためのプログラムです。通常は触らなくて大丈夫です
+     ################################################################ -->
+<script>
+// 作品データ（復号したもの）を受け取って、ページを組み立てます
+function startSite(DATA) {
+  'use strict';
+  var NOVELS  = DATA.novels  || [];
+  var AUDIOS  = DATA.audios  || [];
+  var UPDATES = DATA.updates || [];
+  var ABOUT   = DATA.about   || null;
+
+  var $ = function (sel) { return document.querySelector(sel); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  /* ---------- 基本情報 ---------- */
+  document.title = SITE.title;
+  $('#site-title').textContent = SITE.title;
+  $('#site-sub').textContent = SITE.subtitle || '';
+  $('#site-sub').hidden = !SITE.subtitle;
+  $('#site-footer').textContent = SITE.footer || '';
+  $('#count-novel').textContent = '(' + NOVELS.length + ')';
+  $('#count-audio').textContent = '(' + AUDIOS.length + ')';
+  $('#count-log').textContent = '(' + UPDATES.length + ')';
+
+  /* ---------- About（筆者について）タブ ----------
+     作品データに About（筆者について）があるときだけ、更新履歴の横にタブを作ります */
+  var ABOUT_DATA = (typeof ABOUT !== 'undefined' && ABOUT) ? ABOUT : null;
+
+  (function addAboutStyle() {
+    var st = document.createElement('style');
+    st.textContent =
+      '.tabs{flex-wrap:wrap;}' +
+      '@media (max-width:480px){.tab{padding:10px 12px;letter-spacing:.06em;}}' +
+      '.about-card{margin:0 0 12px;padding:22px 22px 20px;background:var(--card);border:1px solid var(--line);border-radius:6px;}' +
+      '.about-name{margin:0 0 10px;font-size:16px;font-weight:600;}' +
+      '.about-text{margin:0;font-size:14px;line-height:1.9;white-space:pre-line;overflow-wrap:anywhere;}' +
+      '.about-text a{color:var(--accent);}' +
+      '.about-form-title{margin:0 0 4px;font-size:15px;font-weight:600;}' +
+      '.about-form-note{margin:0 0 14px;font-size:13px;color:var(--sub);white-space:pre-line;}' +
+      '.about-form iframe{display:block;width:100% !important;max-width:100%;border:0;}';
+    document.head.appendChild(st);
+  })();
+
+  if (ABOUT_DATA) {
+    var aboutTab = document.createElement('button');
+    aboutTab.className = 'tab';
+    aboutTab.type = 'button';
+    aboutTab.id = 'tab-about';
+    aboutTab.setAttribute('role', 'tab');
+    aboutTab.setAttribute('aria-controls', 'panel-about');
+    aboutTab.setAttribute('aria-selected', 'false');
+    aboutTab.textContent = ABOUT_DATA.tabLabel || 'About';
+    $('.tabs').appendChild(aboutTab);
+
+    var aboutPanel = document.createElement('section');
+    aboutPanel.id = 'panel-about';
+    aboutPanel.setAttribute('role', 'tabpanel');
+    aboutPanel.setAttribute('aria-labelledby', 'tab-about');
+    aboutPanel.hidden = true;
+    $('#panel-log').parentNode.insertBefore(aboutPanel, $('#panel-log').nextSibling);
+  }
+
+  function linkify(text) {
+    return esc(text).replace(/https?:\/\/[^\s<>"']+/g, function (url) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+    });
+  }
+
+  function renderAbout() {
+    if (!ABOUT_DATA) return;
+    var a = ABOUT_DATA;
+    var text = String(a.text || '').replace(/^\n+|\n+$/g, '');
+    var html = '';
+    if (a.name || text) {
+      html += '<div class="about-card">' +
+        (a.name ? '<h3 class="about-name">' + esc(a.name) + '</h3>' : '') +
+        (text ? '<p class="about-text">' + linkify(text) + '</p>' : '') +
+        '</div>';
+    }
+    var embed = String(a.formEmbed || '').trim();
+    if (embed) {
+      html += '<div class="about-card about-form">' +
+        (a.formTitle ? '<h3 class="about-form-title">' + esc(a.formTitle) + '</h3>' : '') +
+        (a.formNote ? '<p class="about-form-note">' + esc(a.formNote) + '</p>' : '') +
+        embed.replace(/<iframe/gi, '<iframe loading="lazy"') +
+        '</div>';
+    }
+    $('#panel-about').innerHTML = html || '<p class="empty">まだ何も書かれていません。</p>';
+  }
+
+  /* ---------- 小説テキスト → HTML ---------- */
+  function formatNovel(raw) {
+    var s = esc(String(raw).replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, ''));
+    var ruby = function (base, rt) {
+      return '<ruby>' + base + '<rp>(</rp><rt>' + rt + '</rt><rp>)</rp></ruby>';
+    };
+    // ③ [[rb:漢字 > かんじ]]（pixiv形式）  ※ > は esc で &gt; になっています
+    s = s.replace(/\[\[rb:\s*(.+?)\s*&gt;\s*(.+?)\s*\]\]/g, function (m, b, r) { return ruby(b, r); });
+    // ① ｜漢字《かんじ》
+    s = s.replace(/[|｜]([^|｜《》\n]+?)《([^《》\n]+?)》/g, function (m, b, r) { return ruby(b, r); });
+    // ② 漢字《かんじ》（直前の漢字の連続にルビ）
+    s = s.replace(/([一-龠々〆ヵヶ]+)《([^《》\n]+?)》/g, function (m, b, r) { return ruby(b, r); });
+
+    return s.split('\n').map(function (line) {
+      if (line.trim() === '') return '<p class="blank"><br></p>';
+      var ch = line.match(/^\s*\[chapter:\s*(.+?)\s*\]\s*$/) || line.match(/^[ \t　]*#+[ \t　]*(\S.*?)\s*$/);
+      if (ch) return '<h3 class="chapter">' + ch[1] + '</h3>';
+      return '<p>' + line + '</p>';
+    }).join('');
+  }
+
+  function countChars(t) {
+    return String(t)
+      .replace(/\[\[rb:\s*(.+?)\s*>\s*.+?\s*\]\]/g, '$1')
+      .replace(/[|｜]/g, '')
+      .replace(/《.*?》/g, '')
+      .replace(/\[chapter:.*?\]/g, '')
+      .replace(/\[newpage\]/g, '')
+      .replace(/^[ \t　]*_{3,}[ \t　]*$/gm, '')
+      .replace(/^[ \t　]*#+[ \t　]*/gm, '')
+      .replace(/\s/g, '').length;
+  }
+
+  function metaText(w) {
+    var n = (w.chars != null) ? w.chars : (typeof w.text === 'string' ? countChars(w.text) : null);
+    return [w.series, w.date, n != null ? Number(n).toLocaleString() + '文字' : null]
+      .filter(Boolean).join(' ・ ');
+  }
+
+  function tagsHtml(tags) {
+    if (!tags || !tags.length) return '';
+    return '<div class="tags">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>';
+  }
+
+  /* ---------- ジャンル（フォルダ風）絞り込み ---------- */
+  var genreFilter = { novel: null, audio: null }; // null = 「すべて」
+
+  function uniqueGenres(list) {
+    var names = [], seen = {};
+    list.forEach(function (w) {
+      if (w.genre && !seen[w.genre]) { seen[w.genre] = true; names.push(w.genre); }
+    });
+    return names;
+  }
+
+  function renderFolders(kind, list) {
+    var box = $('#' + kind + '-folders');
+    var genres = uniqueGenres(list);
+    if (!genres.length) { box.hidden = true; box.innerHTML = ''; return; } // ジャンル未設定の作品しかなければ出さない
+    box.hidden = false;
+    var current = genreFilter[kind];
+    box.innerHTML =
+      '<button type="button" class="folder-btn" data-genre="" aria-pressed="' + (current === null) + '">すべて</button>' +
+      genres.map(function (g) {
+        return '<button type="button" class="folder-btn" data-genre="' + esc(g) + '" aria-pressed="' + (current === g) + '">' + esc(g) + '</button>';
+      }).join('');
+  }
+
+  /* ---------- 一覧の描画 ---------- */
+  function renderNovels() {
+    renderFolders('novel', NOVELS);
+    var list = genreFilter.novel ? NOVELS.filter(function (w) { return w.genre === genreFilter.novel; }) : NOVELS;
+    var box = $('#novel-list');
+    if (!NOVELS.length) { box.innerHTML = '<p class="empty">まだ小説はありません。</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="empty">このジャンルの小説はまだありません。</p>'; return; }
+    box.innerHTML = list.map(function (w) {
+      return '<a class="work" href="#read=' + esc(w.id) + '" data-id="' + esc(w.id) + '">' +
+        '<h3 class="work-title">' + esc(w.title) + '</h3>' +
+        '<div class="work-meta">' + esc(metaText(w)) + '</div>' +
+        (w.caption ? '<div class="work-caption">' + esc(w.caption) + '</div>' : '') +
+        tagsHtml(w.tags) +
+        '</a>';
+    }).join('');
+  }
+
+  function renderAudios() {
+    renderFolders('audio', AUDIOS);
+    var list = genreFilter.audio ? AUDIOS.filter(function (w) { return w.genre === genreFilter.audio; }) : AUDIOS;
+    var box = $('#audio-list');
+    if (!AUDIOS.length) { box.innerHTML = '<p class="empty">まだ音声はありません。</p>'; return; }
+    if (!list.length) { box.innerHTML = '<p class="empty">このジャンルの音声はまだありません。</p>'; return; }
+    box.innerHTML = list.map(function (w) {
+      var meta = [w.series, w.date].filter(Boolean).map(esc).join(' ・ ');
+      var embed = (w.embed && w.embed.trim())
+        ? '<div class="embed">' + w.embed.replace(/<iframe/gi, '<iframe loading="lazy"') + '</div>'
+        : '<div class="embed-empty">ここにSoundCloudの埋め込みコードを貼り付けてください</div>';
+      return '<article class="work">' +
+        '<h3 class="work-title">' + esc(w.title) + '</h3>' +
+        (meta ? '<div class="work-meta">' + meta + '</div>' : '') +
+        (w.caption ? '<div class="work-caption">' + esc(w.caption) + '</div>' : '') +
+        tagsHtml(w.tags) +
+        embed +
+        '</article>';
+    }).join('');
+  }
+
+  function renderLog() {
+    var box = $('#log-list');
+    if (!UPDATES.length) { box.innerHTML = '<p class="empty">まだ更新履歴はありません。</p>'; return; }
+    box.innerHTML = UPDATES.map(function (u) {
+      return '<div class="work">' +
+        '<div class="work-meta">' + esc(u.date) + '</div>' +
+        '<div class="work-caption">' + esc(u.text) + '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  $('#novel-folders').addEventListener('click', function (e) {
+    var b = e.target.closest('.folder-btn');
+    if (!b) return;
+    genreFilter.novel = b.dataset.genre || null;
+    renderNovels();
+  });
+  $('#audio-folders').addEventListener('click', function (e) {
+    var b = e.target.closest('.folder-btn');
+    if (!b) return;
+    genreFilter.audio = b.dataset.genre || null;
+    renderAudios();
+  });
+
+  /* ---------- タブ ---------- */
+  function showTab(name) {
+    document.querySelectorAll('.tabs .tab').forEach(function (t) {
+      var n = t.id.replace(/^tab-/, '');
+      var on = (n === name);
+      t.setAttribute('aria-selected', String(on));
+      var panel = $('#panel-' + n);
+      if (panel) panel.hidden = !on;
+    });
+  }
+  $('#tab-novel').addEventListener('click', function () { showTab('novel'); });
+  $('#tab-audio').addEventListener('click', function () { showTab('audio'); });
+  $('#tab-log').addEventListener('click', function () { showTab('log'); });
+  if (ABOUT_DATA) $('#tab-about').addEventListener('click', function () { showTab('about'); });
+
+  /* ---------- ビューアの設定（文字サイズ・背景色・縦横） ---------- */
+  var reader   = $('#reader');
+  var scrollEl = $('#reader-scroll');
+  var bodyEl   = $('#reader-body');
+  var KEY = 'fanworks-viewer-v1';
+  var ALLOWED = { size: ['s', 'm', 'l'], theme: ['white', 'cream', 'dark'], mode: ['horizontal', 'vertical'] };
+  var settings = { size: 'm', theme: 'white', mode: 'horizontal' };
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    Object.keys(ALLOWED).forEach(function (k) {
+      if (ALLOWED[k].indexOf(saved[k]) !== -1) settings[k] = saved[k];
+    });
+  } catch (e) { /* 保存された設定がなくても問題なし */ }
+
+  function applySettings() {
+    reader.dataset.size = settings.size;
+    reader.dataset.theme = settings.theme;
+    reader.dataset.mode = settings.mode;
+    reader.querySelectorAll('.seg').forEach(function (seg) {
+      seg.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.value === settings[seg.dataset.setting]));
+      });
+    });
+  }
+  function resetScroll() { scrollEl.scrollTop = 0; scrollEl.scrollLeft = 0; }
+
+  reader.querySelectorAll('.seg').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var key = seg.dataset.setting;
+      settings[key] = b.dataset.value;
+      applySettings();
+      try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (err) {}
+      if (key === 'mode') resetScroll();
+    });
+  });
+
+  var toggleBtn = $('#reader-settings-toggle');
+  var panel = $('#reader-settings');
+  toggleBtn.addEventListener('click', function () {
+    var open = panel.hidden;
+    panel.hidden = !open;
+    toggleBtn.setAttribute('aria-expanded', String(open));
+  });
+
+  // 縦書きのとき、マウスホイール（縦スクロール）で横に読み進められるようにする
+  scrollEl.addEventListener('wheel', function (e) {
+    if (settings.mode !== 'vertical') return;
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    scrollEl.scrollLeft -= e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+
+  /* ---------- 改ページ ----------
+     本文の中に [newpage] と1行だけ書くと、そこでページが分かれます。
+     ページが2つ以上あるときだけ、ビューアの下に「前のページ・次のページ」が出ます。 */
+  (function addPagerStyle() {
+    var st = document.createElement('style');
+    st.textContent =
+      '.reader-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;' +
+        'background:var(--r-bar);border-top:1px solid var(--r-line);}' +
+      '.reader[data-mode="vertical"] .reader-pager{flex-direction:row-reverse;}' + // 縦書きは左へ読み進めるので「次」を左に
+      '.pager-btn{min-height:38px;padding:0 16px;font:inherit;font-size:13px;color:var(--r-fg);background:var(--r-btn);' +
+        'border:1px solid var(--r-line);border-radius:4px;cursor:pointer;}' +
+      '.pager-btn:disabled{opacity:.35;cursor:default;}' +
+      '.pager-btn:focus-visible{outline:2px solid #7aa9ae;outline-offset:2px;}' +
+      '.pager-pos{font-size:12px;color:var(--r-sub);}';
+    document.head.appendChild(st);
+  })();
+
+  var pager = document.createElement('nav');
+  pager.className = 'reader-pager';
+  pager.setAttribute('aria-label', 'ページ移動');
+  pager.hidden = true;
+  pager.innerHTML =
+    '<button type="button" class="pager-btn" data-dir="-1">前のページ</button>' +
+    '<span class="pager-pos" aria-live="polite"></span>' +
+    '<button type="button" class="pager-btn" data-dir="1">次のページ</button>';
+  reader.appendChild(pager);
+  var pagerPrev = pager.querySelector('[data-dir="-1"]');
+  var pagerNext = pager.querySelector('[data-dir="1"]');
+  var pagerPos  = pager.querySelector('.pager-pos');
+
+  var pages = [];
+  var pageIndex = 0;
+
+  function splitPages(text) {
+    var list = String(text).replace(/\r\n?/g, '\n')
+      .split(/^[ \t　]*(?:\[newpage\]|_{3,})[ \t　]*$/m)
+      .filter(function (p) { return p.trim() !== ''; });
+    return list.length ? list : [''];
+  }
+
+  function showPage(i) {
+    pageIndex = Math.max(0, Math.min(i, pages.length - 1));
+    bodyEl.innerHTML = formatNovel(pages[pageIndex]);
+    var first = pageIndex === 0, last = pageIndex === pages.length - 1;
+    // タイトル・説明は1ページ目だけに表示（上のバーには常にタイトルが出ています）
+    $('#reader-title').hidden = !first;
+    $('#reader-meta').hidden = !first;
+    $('#reader-caption').hidden = !first;
+    pager.hidden = pages.length < 2;
+    pagerPos.textContent = (pageIndex + 1) + ' / ' + pages.length;
+    pagerPrev.disabled = first;
+    pagerNext.disabled = last;
+    resetScroll();
+  }
+
+  pager.addEventListener('click', function (e) {
+    var b = e.target.closest('.pager-btn');
+    if (!b || b.disabled) return;
+    showPage(pageIndex + parseInt(b.dataset.dir, 10));
+    scrollEl.focus({ preventScroll: true });
+  });
+
+  /* ---------- ビューアの開閉 ---------- */
+  var currentId = null;
+  var lastTrigger = null;
+
+  function closeView() {
+    if (reader.hidden) return;
+    reader.hidden = true;
+    currentId = null;
+    document.documentElement.classList.remove('lock');
+    if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
+  }
+
+  function openNovel(id) {
+    if (currentId === id && !reader.hidden) return;
+    var w = null;
+    for (var i = 0; i < NOVELS.length; i++) { if (NOVELS[i].id === id) { w = NOVELS[i]; break; } }
+    if (!w) {
+      history.replaceState(null, '', location.pathname + location.search);
+      closeView();
+      return;
+    }
+    currentId = id;
+    $('#reader-title').textContent = w.title;
+    $('#reader-bar-title').textContent = w.title;
+    $('#reader-meta').textContent = metaText(w);
+    $('#reader-caption').textContent = w.caption || '';
+    $('#reader-title').hidden = false;
+    $('#reader-meta').hidden = false;
+    $('#reader-caption').hidden = false;
+    pager.hidden = true;
+    pages = [];
+    bodyEl.innerHTML = '<p class="loading">読み込み中…</p>';
+    reader.hidden = false;
+    document.documentElement.classList.add('lock');
+    resetScroll();
+    scrollEl.focus({ preventScroll: true });
+
+    var load;
+    if (typeof w.text === 'string') {
+      load = Promise.resolve(w.text);
+    } else if (w.file) {
+      load = fetch(w.file, { cache: 'no-cache' })
+        .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
+        .catch(function () { return null; });
+    } else {
+      load = Promise.resolve(null);
+    }
+    load.then(function (text) {
+      if (currentId !== id) return;
+      if (text !== null) {
+        pages = splitPages(text);
+        showPage(0);
+      } else {
+        bodyEl.innerHTML = '<p class="loading">本文を読み込めませんでした。</p>';
+        resetScroll();
+      }
+    });
+  }
+
+  function route() {
+    var m = location.hash.match(/^#read=([\w-]+)$/);
+    if (m) { showTab('novel'); openNovel(m[1]); }
+    else { closeView(); }
+  }
+
+  function requestClose() {
+    if (history.state && history.state.reader) {
+      history.back();                       // 一覧から開いた場合：履歴を1つ戻す
+    } else {
+      history.replaceState(null, '', location.pathname + location.search); // URLを直接開いた場合
+      route();
+    }
+  }
+
+  $('#novel-list').addEventListener('click', function (e) {
+    var a = e.target.closest('a.work');
+    if (!a) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // 新しいタブで開く操作はそのまま
+    e.preventDefault();
+    lastTrigger = a;
+    history.pushState({ reader: true }, '', '#read=' + a.dataset.id);
+    route();
+  });
+  $('#reader-close').addEventListener('click', requestClose);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !reader.hidden) requestClose();
+  });
+  window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', route);
+
+  /* ---------- 起動 ---------- */
+  applySettings();
+  renderNovels();
+  renderAudios();
+  renderLog();
+  renderAbout();
+  if (location.hash === '#audio') showTab('audio');
+  else if (location.hash === '#log') showTab('log');
+  else if (location.hash === '#about' && ABOUT_DATA) showTab('about');
+  route();
+}
+</script>
+
+<script>
+/* ==========================================================
+   鍵を確かめて、作品データを開くしくみ（通常は触らなくて大丈夫です）
+   ----------------------------------------------------------
+   ・入口ページで鍵を入れてきた場合は、同じタブの中で覚えている鍵で開きます
+   ・そうでない場合（このページを直接開いた場合など）は、鍵の入力画面を出します
+   ・鍵も作品の中身も、どこにも送られません。この端末の中だけで開きます
+   ========================================================== */
+(function () {
+  'use strict';
+  var DATA_URL = 'data/works.enc.json';
+  var $ = function (s) { return document.querySelector(s); };
+  var cushion = $('#cushion'), wrapEl = $('#wrap'), form = $('#cushion-form');
+  var input = $('#cushion-password'), btn = $('#cushion-enter'), msg = $('#cushion-error');
+
+  $('#cushion-title').textContent = GATE.title;
+  $('#cushion-notice').textContent = GATE.notice;
+  $('#cushion-password-label').textContent = GATE.passwordLabel;
+  btn.textContent = GATE.buttonLabel;
+  document.documentElement.classList.add('lock');
+
+  function setMsg(text, isStatus) {
+    msg.textContent = text;
+    msg.classList.toggle('status', !!isStatus);
+  }
+  function unlock(data) {
+    cushion.hidden = true;
+    wrapEl.removeAttribute('aria-hidden');
+    document.documentElement.classList.remove('lock');
+    startSite(data);
+  }
+  function showForm() {
+    form.hidden = false;
+    setMsg('', false);
+    input.focus();
+  }
+
+  if (!window.crypto || !crypto.subtle) {
+    setMsg('このブラウザでは開けません。最新のSafariやChromeでお試しください。');
+    form.hidden = true;
+    return;
+  }
+
+  var box = null;
+  form.hidden = true;
+  setMsg('読み込み中…', true);
+
+  fetch(DATA_URL, { cache: 'no-store' })
+    .then(function (res) {
+      if (res.status === 404) throw new Error('nodata');
+      if (!res.ok) throw new Error('network');
+      return res.json();
+    })
+    .then(function (b) {
+      box = b;
+      return TCCrypto.recallKey(box.salt);
+    })
+    .then(function (key) {
+      if (!key) { showForm(); return; }
+      return TCCrypto.decryptBox(key, box).then(unlock, function () { TCCrypto.forgetKey(); showForm(); });
+    })
+    .catch(function (e) {
+      setMsg(e && e.message === 'nodata' ? '作品データがまだありません。' : '読み込めませんでした。通信状況をご確認ください。');
+    });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!box) return;
+    var pw = input.value;
+    if (!pw.trim()) { setMsg(GATE.errorMessage); input.focus(); return; }
+    btn.disabled = true;
+    setMsg(GATE.checking, true);
+    TCCrypto.deriveKey(pw, box.salt, box.iterations)
+      .then(function (key) {
+        return TCCrypto.decryptBox(key, box).then(function (data) {
+          return TCCrypto.rememberKey(key, box.salt).then(function () { unlock(data); });
+        });
+      })
+      .catch(function () {
+        btn.disabled = false;
+        setMsg(GATE.errorMessage);
+        input.select();
+      });
+  });
+})();
+</script>
+
+</body>
+</html>
