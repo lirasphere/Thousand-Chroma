@@ -532,6 +532,41 @@ const UPDATES = [
 </script>
 
 
+<script>
+/* ============================================================
+   5. 筆者について（About）
+   ------------------------------------------------------------
+   ここに書いた内容が「About」タブに表示されます。
+   このかたまりを丸ごと消すと、Aboutタブも消えます。
+   ▼ 各項目
+     tabLabel  … タブに出る名前（例: "About" "筆者について"）
+     name      … お名前・ハンドルネーム（不要なら ""）
+     text      … 自己紹介。バッククォート ` と ` の間に、改行して自由に書けます
+                 https:// で始まるURLは、自動でリンクになります
+     formTitle … お問い合わせ欄の見出し（不要なら ""）
+     formNote  … お問い合わせ欄の説明（不要なら ""）
+     formEmbed … Googleフォームの埋め込みコード
+                 Googleフォームの編集画面で「送信」→「<>」のマーク →「コピー」で出てくる
+                 <iframe ...></iframe> を、バッククォートの間にそのまま貼り付けます
+                 空のままにすると、お問い合わせ欄は表示されません
+   ============================================================ */
+const ABOUT = {
+  tabLabel: "管理人について",
+  name: "Lira / 妃苺リラ",
+  text: `
+自由気ままに好きなものを書いてアップしていきます。
+このサイトも自分で作っているため、バグなどはご容赦ください。
+ご連絡は下のフォームから受け付けております。
+`,
+  formTitle: "リクエスト・お問い合わせ",
+  formNote: "リクエストやご連絡は、こちらのフォームからお気軽にどうぞ。",
+  formEmbed: `
+<iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdtCGZTsHNtL1whJWpCAFm6U9_Z5bezTHTr5UN9IuwXWp6dkw/viewform?embedded=true" width="640" height="857" frameborder="0" marginheight="0" marginwidth="0">読み込んでいます…</iframe>
+`   // ← ここにGoogleフォームの埋め込みコードを貼り付け
+};
+</script>
+
+
 <!-- ################################################################
      ↓ ここから下は動作のためのプログラムです。通常は触らなくて大丈夫です
      ################################################################ -->
@@ -555,6 +590,72 @@ const UPDATES = [
   $('#count-novel').textContent = '(' + NOVELS.length + ')';
   $('#count-audio').textContent = '(' + AUDIOS.length + ')';
   $('#count-log').textContent = '(' + UPDATES.length + ')';
+
+  /* ---------- About（筆者について）タブ ----------
+     データ側に const ABOUT があるときだけ、更新履歴の横にタブを作ります */
+  var ABOUT_DATA = (typeof ABOUT !== 'undefined' && ABOUT) ? ABOUT : null;
+
+  (function addAboutStyle() {
+    var st = document.createElement('style');
+    st.textContent =
+      '.tabs{flex-wrap:wrap;}' +
+      '@media (max-width:480px){.tab{padding:10px 12px;letter-spacing:.06em;}}' +
+      '.about-card{margin:0 0 12px;padding:22px 22px 20px;background:var(--card);border:1px solid var(--line);border-radius:6px;}' +
+      '.about-name{margin:0 0 10px;font-size:16px;font-weight:600;}' +
+      '.about-text{margin:0;font-size:14px;line-height:1.9;white-space:pre-line;overflow-wrap:anywhere;}' +
+      '.about-text a{color:var(--accent);}' +
+      '.about-form-title{margin:0 0 4px;font-size:15px;font-weight:600;}' +
+      '.about-form-note{margin:0 0 14px;font-size:13px;color:var(--sub);white-space:pre-line;}' +
+      '.about-form iframe{display:block;width:100% !important;max-width:100%;border:0;}';
+    document.head.appendChild(st);
+  })();
+
+  if (ABOUT_DATA) {
+    var aboutTab = document.createElement('button');
+    aboutTab.className = 'tab';
+    aboutTab.type = 'button';
+    aboutTab.id = 'tab-about';
+    aboutTab.setAttribute('role', 'tab');
+    aboutTab.setAttribute('aria-controls', 'panel-about');
+    aboutTab.setAttribute('aria-selected', 'false');
+    aboutTab.textContent = ABOUT_DATA.tabLabel || 'About';
+    $('.tabs').appendChild(aboutTab);
+
+    var aboutPanel = document.createElement('section');
+    aboutPanel.id = 'panel-about';
+    aboutPanel.setAttribute('role', 'tabpanel');
+    aboutPanel.setAttribute('aria-labelledby', 'tab-about');
+    aboutPanel.hidden = true;
+    $('#panel-log').parentNode.insertBefore(aboutPanel, $('#panel-log').nextSibling);
+  }
+
+  function linkify(text) {
+    return esc(text).replace(/https?:\/\/[^\s<>"']+/g, function (url) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+    });
+  }
+
+  function renderAbout() {
+    if (!ABOUT_DATA) return;
+    var a = ABOUT_DATA;
+    var text = String(a.text || '').replace(/^\n+|\n+$/g, '');
+    var html = '';
+    if (a.name || text) {
+      html += '<div class="about-card">' +
+        (a.name ? '<h3 class="about-name">' + esc(a.name) + '</h3>' : '') +
+        (text ? '<p class="about-text">' + linkify(text) + '</p>' : '') +
+        '</div>';
+    }
+    var embed = String(a.formEmbed || '').trim();
+    if (embed) {
+      html += '<div class="about-card about-form">' +
+        (a.formTitle ? '<h3 class="about-form-title">' + esc(a.formTitle) + '</h3>' : '') +
+        (a.formNote ? '<p class="about-form-note">' + esc(a.formNote) + '</p>' : '') +
+        embed.replace(/<iframe/gi, '<iframe loading="lazy"') +
+        '</div>';
+    }
+    $('#panel-about').innerHTML = html || '<p class="empty">まだ何も書かれていません。</p>';
+  }
 
   /* ---------- 小説テキスト → HTML ---------- */
   function formatNovel(raw) {
@@ -688,15 +789,18 @@ const UPDATES = [
 
   /* ---------- タブ ---------- */
   function showTab(name) {
-    ['novel', 'audio', 'log'].forEach(function (n) {
+    document.querySelectorAll('.tabs .tab').forEach(function (t) {
+      var n = t.id.replace(/^tab-/, '');
       var on = (n === name);
-      $('#tab-' + n).setAttribute('aria-selected', String(on));
-      $('#panel-' + n).hidden = !on;
+      t.setAttribute('aria-selected', String(on));
+      var panel = $('#panel-' + n);
+      if (panel) panel.hidden = !on;
     });
   }
   $('#tab-novel').addEventListener('click', function () { showTab('novel'); });
   $('#tab-audio').addEventListener('click', function () { showTab('audio'); });
   $('#tab-log').addEventListener('click', function () { showTab('log'); });
+  if (ABOUT_DATA) $('#tab-about').addEventListener('click', function () { showTab('about'); });
 
   /* ---------- ビューアの設定（文字サイズ・背景色・縦横） ---------- */
   var reader   = $('#reader');
@@ -951,8 +1055,10 @@ const UPDATES = [
   renderNovels();
   renderAudios();
   renderLog();
+  renderAbout();
   if (location.hash === '#audio') showTab('audio');
   else if (location.hash === '#log') showTab('log');
+  else if (location.hash === '#about' && ABOUT_DATA) showTab('about');
   route();
 })();
 </script>
